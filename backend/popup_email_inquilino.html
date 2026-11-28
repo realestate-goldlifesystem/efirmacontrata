@@ -530,6 +530,20 @@
         overflow-y: auto;
       }
     }
+    /* Casilla visible en dorado */
+    .checkbox-group input[type="checkbox"] { accent-color: #FFD700; }
+    /* Aviso dentro de la ventana (en vez del cuadro del navegador) */
+    #pregunta { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px;
+      background: rgba(0,0,0,.65); backdrop-filter: blur(3px); }
+    #pregunta.show { display: flex; animation: pregEntra .2s ease; }
+    #pregunta .caja { max-width: 400px; width: 100%; background: #1a1a1a; border: 1px solid rgba(255,215,0,.45); border-radius: 14px;
+      padding: 22px; color: #eee; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+    #pregunta p { margin: 0 0 18px; font-size: .95rem; line-height: 1.5; }
+    #pregunta .acciones { display: flex; gap: 10px; justify-content: flex-end; }
+    #pregunta button { min-height: 42px; padding: 0 18px; border-radius: 10px; font-weight: 600; cursor: pointer; font: inherit; }
+    #pregunta .no { background: transparent; color: #ddd; border: 1px solid #555; }
+    #pregunta .si { background: #FFD700; color: #111; border: 1px solid #FFD700; }
+    @keyframes pregEntra { from { opacity: 0; } to { opacity: 1; } }
   </style>
 </head>
 
@@ -721,9 +735,7 @@
 
       // Botón cancelar
       btnCancelar.addEventListener('click', function () {
-        if (confirm('¿Está seguro de cancelar el envío?')) {
-          google.script.host.close();
-        }
+        preguntar('¿Seguro que quieres cancelar el envío?', 'Sí, cancelar', 'Seguir aquí').then(function (si) { if (si) google.script.host.close(); });
       });
 
       // Validación en tiempo real del email
@@ -752,8 +764,23 @@
       });
     }
 
+    // Pregunta dentro de la ventana (reemplaza confirm() del navegador)
+    function preguntar(texto, si, no) {
+      return new Promise(function (ok) {
+        const caja = document.getElementById('pregunta');
+        document.getElementById('preguntaTxt').textContent = texto;
+        document.getElementById('preguntaSi').textContent = si || 'Aceptar';
+        document.getElementById('preguntaNo').textContent = no || 'Cancelar';
+        caja.classList.add('show');
+        const fin = function (v) { caja.classList.remove('show'); ok(v); };
+        document.getElementById('preguntaSi').onclick = function () { fin(true); };
+        document.getElementById('preguntaNo').onclick = function () { fin(false); };
+        document.getElementById('preguntaSi').focus();
+      });
+    }
+
     // Enviar formulario
-    function enviarFormulario() {
+    async function enviarFormulario() {
       resetearAlertas();
 
       // Validaciones
@@ -781,7 +808,7 @@
 
       // Confirmación adicional si ya se envió antes
       if (datosRegistro.yaEnviado) {
-        if (!confirm('Ya se envió un formulario a un inquilino anteriormente. ¿Desea enviar uno nuevo?')) {
+        if (!(await preguntar('Ya se le envió el formulario a este inquilino antes. ¿Quieres enviarlo de nuevo con estos datos?', 'Sí, enviar de nuevo'))) {
           return;
         }
       }
@@ -905,6 +932,8 @@
       cargarDatosRegistro();
     }
   </script>
+<div id="pregunta" role="dialog" aria-modal="true"><div class="caja"><p id="preguntaTxt"></p>
+    <div class="acciones"><button type="button" class="no" id="preguntaNo">Cancelar</button><button type="button" class="si" id="preguntaSi">Aceptar</button></div></div></div>
 </body>
 
 </html>

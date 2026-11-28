@@ -1822,6 +1822,11 @@
         let registrosData = { inquilinos: [], propietarios: [] };
 
         // Estados Split Workspace
+        // Avisos dentro del panel (28-nov-2026): alert() del navegador -> SweetAlert
+        window.alert = function (msg) {
+            if (window.Swal) Swal.fire({ text: String(msg), icon: 'info', confirmButtonText: 'Entendido', confirmButtonColor: '#d4af37' });
+            else console.warn(msg);
+        };
         let personaActivaKey = ''; // 'inquilino', 'propietario', 'codeudor_0', 'codeudor_1'        let validacionEstado = {}; // { 'fileId1': 'aprobado', 'fileId2': 'correccion' }
         let motivosCorreccion = {}; // { 'fileId2': 'Cédula borrosa' }
         let datosCerebroAnteriores = {};
