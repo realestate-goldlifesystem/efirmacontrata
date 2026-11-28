@@ -3311,6 +3311,15 @@
         function mostrarModalValidacion(cdr, tipo, documentos) {
             documentosData = documentos;
 
+            // Cada validación ve solo su lado (28-nov-2026): el servidor manda todo junto,
+            // y sin esto la del inquilino saltaba a los documentos del propietario y los
+            // contaba para poder terminar (y la del propietario, al revés).
+            for (const k of Object.keys(documentosData)) {
+                if (!Array.isArray(documentosData[k])) continue;
+                const esLadoInquilino = k === 'inquilino' || k.indexOf('codeudor_') === 0;
+                if (tipo === 'inquilino' ? !esLadoInquilino : esLadoInquilino) delete documentosData[k];
+            }
+
             //  LÓGICA DE SEPARACIÓN DE PESTAÑAS (VIRTUALES A REALES) 
             if (tipo === 'propietario' && documentosData.propietario) {
                 const docsPropietario = [];
