@@ -655,11 +655,11 @@ function validarCertificadoDesdeFormulario(archivoBase64) {
     let fechaExpedicion = datos.fechaExpedicion || null;
 
     if (fechaExpedicion) {
-      const fechaCert = new Date(fechaExpedicion + 'T12:00:00');
-      const hoy = new Date();
-      const diffMs = hoy.getTime() - fechaCert.getTime();
-      diasAntiguedad = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-      vigente = diasAntiguedad <= 30;
+      // Días de calendario en hora de Bogotá, nunca negativo (29-nov-2026: un certificado
+      // expedido HOY antes del mediodía daba -1 y el formulario lo rechazaba como "sin fecha")
+      diasAntiguedad = folioDiasDesde(fechaExpedicion);
+      if (diasAntiguedad === null) { diasAntiguedad = -1; vigente = true; }
+      else vigente = diasAntiguedad <= 30;
     } else {
       // Si no se pudo extraer la fecha, permitir la carga pero advertir
       vigente = true;
@@ -707,9 +707,7 @@ function validarCertificadoCompletoDesdePanel(archivoBase64, datosPropietario) {
     let vigente = true;
     let diasAntiguedad = 0;
     if (datos.fechaExpedicion) {
-      const fechaCert = new Date(datos.fechaExpedicion + 'T12:00:00');
-      const hoy = new Date();
-      diasAntiguedad = Math.floor((hoy.getTime() - fechaCert.getTime()) / (1000 * 60 * 60 * 24));
+      diasAntiguedad = folioDiasDesde(datos.fechaExpedicion) || 0;
       vigente = diasAntiguedad <= 30;
     }
 
